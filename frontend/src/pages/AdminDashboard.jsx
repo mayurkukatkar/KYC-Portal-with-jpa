@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Users, Filter, CheckCircle, XCircle, Clock, Search, ChevronRight, FileCheck } from 'lucide-react';
+import { Users, Filter, CheckCircle, XCircle, Clock, Search, ChevronRight, FileCheck, Layers } from 'lucide-react';
 
 export default function AdminDashboard() {
+    const [allApplications, setAllApplications] = useState([]);
     const [applications, setApplications] = useState([]);
     const [statusFilter, setStatusFilter] = useState('ALL');
     const [loading, setLoading] = useState(true);
@@ -13,11 +14,10 @@ export default function AdminDashboard() {
     const fetchApplications = async () => {
         setLoading(true);
         try {
-            const endpoint = statusFilter === 'ALL'
-                ? 'http://localhost:8088/api/admin/kyc'
-                : `http://localhost:8088/api/admin/kyc/status/${statusFilter}`;
-            const response = await axios.get(endpoint);
-            setApplications(response.data);
+            // Fetch all to calculate stats on frontend for MVP
+            const response = await axios.get('http://localhost:8088/api/admin/kyc');
+            setAllApplications(response.data);
+            filterData(response.data, statusFilter);
         } catch (error) {
             console.error("Failed to fetch applications", error);
         } finally {
@@ -27,7 +27,19 @@ export default function AdminDashboard() {
 
     useEffect(() => {
         fetchApplications();
+    }, []);
+
+    useEffect(() => {
+        filterData(allApplications, statusFilter);
     }, [statusFilter]);
+
+    const filterData = (data, filter) => {
+        if (filter === 'ALL') {
+            setApplications(data);
+        } else {
+            setApplications(data.filter(app => app.status === filter));
+        }
+    };
 
     const handleStatusUpdate = async (status) => {
         if (!selectedApp) return;
@@ -47,36 +59,42 @@ export default function AdminDashboard() {
         }
     };
 
-    const pendingCount = applications.filter(a => a.status === 'PENDING').length;
+    const stats = [
+        { id: 'ALL', label: 'No. of users', count: allApplications.length, icon: Users, color: 'text-brand-600', bg: 'bg-brand-50', border: 'border-brand-200 ring-brand-500' },
+        { id: 'PENDING', label: 'Process KYC', count: allApplications.filter(a => a.status === 'PENDING').length, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200 ring-amber-500' },
+        { id: 'REJECTED', label: 'Rejection Count', count: allApplications.filter(a => a.status === 'REJECTED').length, icon: XCircle, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200 ring-rose-500' },
+        { id: 'APPROVED', label: 'Approved Count', count: allApplications.filter(a => a.status === 'APPROVED').length, icon: CheckCircle, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200 ring-emerald-500' },
+    ];
 
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                        <Users size={24} className="text-brand-600" />
-                        Admin Dashboard
-                    </h1>
-                    <p className="text-slate-500 text-sm mt-1">Manage and review KYC applications</p>
-                </div>
+            <div className="mb-8">
+                <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                    Welcome, Admin
+                </h1>
+                <p className="text-slate-500 text-sm mt-1">Manage and review KYC applications</p>
+            </div>
 
-                <div className="flex bg-white rounded-lg p-1 shadow-sm border border-slate-200">
-                    {['ALL', 'PENDING', 'APPROVED', 'REJECTED'].map((filter) => (
-                        <button
-                            key={filter}
-                            onClick={() => setStatusFilter(filter)}
-                            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${statusFilter === filter
-                                ? 'bg-brand-50 text-brand-700 shadow-sm border border-brand-100/50'
-                                : 'text-slate-600 hover:bg-slate-50'
-                                }`}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                {stats.map((stat) => {
+                    const Icon = stat.icon;
+                    const isActive = statusFilter === stat.id;
+                    return (
+                        <div 
+                            key={stat.id}
+                            onClick={() => setStatusFilter(stat.id)}
+                            className={`card-premium p-4 md:p-6 cursor-pointer transition-all hover:-translate-y-1 ${isActive ? `ring-2 shadow-md ${stat.border}` : 'ring-1 ring-slate-200 hover:ring-brand-300'}`}
                         >
-                            {filter === 'ALL' ? 'All'
-                                : filter === 'PENDING' ? <span className="flex items-center gap-1.5"><Clock size={14} /> Pending</span>
-                                    : filter === 'APPROVED' ? <span className="flex items-center gap-1.5"><CheckCircle size={14} /> Approved</span>
-                                        : <span className="flex items-center gap-1.5"><XCircle size={14} /> Rejected</span>}
-                        </button>
-                    ))}
-                </div>
+                            <div className="flex items-center justify-between mb-4">
+                                <div className={`p-2 rounded-lg ${stat.bg} ${stat.color}`}>
+                                    <Icon size={24} />
+                                </div>
+                                <span className={`text-2xl md:text-3xl font-bold ${stat.color}`}>{stat.count}</span>
+                            </div>
+                            <p className="text-sm font-medium text-slate-600">{stat.label}</p>
+                        </div>
+                    );
+                })}
             </div>
 
             <div className="grid lg:grid-cols-3 gap-8 relative items-start">
@@ -105,7 +123,7 @@ export default function AdminDashboard() {
                                 <div>
                                     <h3 className="text-lg font-semibold text-slate-900 mb-1">{app.firstName} {app.lastName}</h3>
                                     <div className="flex gap-4 text-xs font-medium text-slate-500">
-                                        <span className="font-mono">ID: {app.id.substring(0, 8)}...</span>
+                                        <span className="font-mono bg-slate-100 px-2 py-0.5 rounded">{app.kycType}</span>
                                         <span>•</span>
                                         <span>Submitted: {new Date(app.submittedAt).toLocaleDateString()}</span>
                                     </div>
@@ -138,6 +156,10 @@ export default function AdminDashboard() {
 
                             <div className="p-6 space-y-5 flex-1 overflow-y-auto">
                                 <div>
+                                    <p className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1">Type</p>
+                                    <p className="font-medium text-brand-700 bg-brand-50 px-2.5 py-1 rounded-md inline-block">{selectedApp.kycType}</p>
+                                </div>
+                                <div>
                                     <p className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1">Full Name</p>
                                     <p className="font-medium text-slate-900">{selectedApp.firstName} {selectedApp.lastName}</p>
                                 </div>
@@ -154,11 +176,11 @@ export default function AdminDashboard() {
                                     <p className="text-slate-900">{selectedApp.address}</p>
                                 </div>
 
-                                {selectedApp.status !== 'PENDING' && (
+                                {(selectedApp.status === 'REJECTED' || selectedApp.status === 'APPROVED') && selectedApp.adminComments && (
                                     <div className="pt-4 border-t border-slate-100 mt-4">
                                         <p className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1">Review Details</p>
-                                        <p className="text-sm font-medium text-slate-800 italic bg-amber-50 p-3 rounded-lg border border-amber-100">
-                                            "{selectedApp.adminComments || 'No comment provided'}"
+                                        <p className={`text-sm font-medium italic p-3 rounded-lg border ${selectedApp.status === 'REJECTED' ? 'bg-rose-50 border-rose-100 text-rose-800' : 'bg-emerald-50 border-emerald-100 text-emerald-800'}`}>
+                                            "{selectedApp.adminComments}"
                                         </p>
                                     </div>
                                 )}
@@ -194,7 +216,7 @@ export default function AdminDashboard() {
                             )}
                         </div>
                     ) : (
-                        <div className="card-premium p-12 text-center text-slate-500 h-64 flex flex-col items-center justify-center">
+                        <div className="card-premium p-12 text-center text-slate-500 h-64 flex flex-col items-center justify-center bg-slate-50/50 border-dashed border-2">
                             <FileCheck size={48} className="text-slate-200 mb-4" />
                             <p className="text-base font-medium">Select an application</p>
                             <p className="text-sm">Click on any card to view its full details and take action.</p>
@@ -205,5 +227,3 @@ export default function AdminDashboard() {
         </div>
     );
 }
-
-

@@ -34,7 +34,7 @@ export const AuthProvider = ({ children }) => {
             setUser(userData);
             localStorage.setItem('token', jwt);
             localStorage.setItem('user', JSON.stringify(userData));
-            return { success: true };
+            return { success: true, role: userData.role };
         } catch (error) {
             return { success: false, message: error.response?.data?.message || 'Login failed' };
         }

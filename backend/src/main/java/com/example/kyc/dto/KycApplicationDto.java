@@ -9,6 +9,9 @@ import java.time.LocalDate;
 @Data
 public class KycApplicationDto {
 
+    @NotBlank(message = "KYC type is required")
+    private String kycType;
+
     @NotBlank(message = "First name is required")
     private String firstName;
 

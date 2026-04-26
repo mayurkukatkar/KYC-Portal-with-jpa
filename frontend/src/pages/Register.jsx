@@ -21,7 +21,7 @@ export default function Register() {
         if (result.success) {
             // Auto login after successful registration
             await login(username, password);
-            navigate('/submit');
+            navigate('/user/dashboard');
         } else {
             setError(result.message);
         }

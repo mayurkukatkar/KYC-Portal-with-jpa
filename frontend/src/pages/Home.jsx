@@ -19,7 +19,7 @@ export default function Home() {
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                    <Link to="/submit" className="btn-primary flex items-center justify-center gap-2 py-3 px-8 text-base">
+                    <Link to="/user/submit" className="btn-primary flex items-center justify-center gap-2 py-3 px-8 text-base">
                         Start Verification <ArrowRight size={18} />
                     </Link>
                     <Link to="/status" className="btn-secondary flex items-center justify-center py-3 px-8 text-base">

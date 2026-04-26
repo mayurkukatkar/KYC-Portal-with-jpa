@@ -4,8 +4,13 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
@@ -17,13 +22,17 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "kyc_applications")
+@Entity
+@Table(name = "kyc_applications")
 public class KycApplication {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     private String userId;
+
+    private String kycType;
 
     @NotBlank(message = "First name is required")
     private String firstName;
@@ -41,6 +50,7 @@ public class KycApplication {
     @NotBlank(message = "Document ID is required")
     private String documentId; // E.g., SSN, Passport Number, Driver's License
 
+    @Enumerated(EnumType.STRING)
     private KycStatus status; // PENDING, APPROVED, REJECTED
 
     private String adminComments; // Admin can leave comments upon rejection/approval

@@ -46,4 +46,22 @@ public class KycController {
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
+
+    @PreAuthorize("hasRole('USER')")
+    @PutMapping("/update")
+    public ResponseEntity<KycApplication> updateApplication(
+            Authentication authentication,
+            @Valid @RequestBody KycApplicationDto dto) {
+        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+        KycApplication application = kycService.updateApplication(userDetails.getId(), dto);
+        return ResponseEntity.ok(application);
+    }
+
+    @PreAuthorize("hasRole('USER')")
+    @DeleteMapping("/withdraw")
+    public ResponseEntity<Void> withdrawApplication(Authentication authentication) {
+        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+        kycService.withdrawApplication(userDetails.getId());
+        return ResponseEntity.ok().build();
+    }
 }

@@ -27,6 +27,7 @@ public class KycService {
 
         KycApplication application = KycApplication.builder()
                 .userId(userId)
+                .kycType(dto.getKycType())
                 .firstName(dto.getFirstName())
                 .lastName(dto.getLastName())
                 .dateOfBirth(dto.getDateOfBirth())
@@ -64,5 +65,37 @@ public class KycService {
         application.setReviewedAt(LocalDateTime.now());
 
         return kycRepository.save(application);
+    }
+
+    public KycApplication updateApplication(String userId, KycApplicationDto dto) {
+        KycApplication application = kycRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Application not found"));
+
+        if (application.getStatus() != KycStatus.REJECTED) {
+            throw new IllegalStateException("Only rejected applications can be updated");
+        }
+
+        application.setKycType(dto.getKycType());
+        application.setFirstName(dto.getFirstName());
+        application.setLastName(dto.getLastName());
+        application.setDateOfBirth(dto.getDateOfBirth());
+        application.setAddress(dto.getAddress());
+        application.setDocumentId(dto.getDocumentId());
+        application.setStatus(KycStatus.PENDING);
+        application.setSubmittedAt(LocalDateTime.now());
+        application.setAdminComments(null);
+
+        return kycRepository.save(application);
+    }
+
+    public void withdrawApplication(String userId) {
+        KycApplication application = kycRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Application not found"));
+
+        if (application.getStatus() == KycStatus.APPROVED) {
+            throw new IllegalStateException("Approved applications cannot be withdrawn");
+        }
+
+        kycRepository.delete(application);
     }
 }
